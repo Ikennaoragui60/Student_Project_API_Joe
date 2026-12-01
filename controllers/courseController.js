@@ -1,27 +1,41 @@
 
 const Course = require("../models/course")
+const student = require("../models/student");
 
-const createCourse = async (req, res) => {
+exports.createCourse  = async (req, res) => {
     try {
-        const { title, code, description } = req.body
-        const course = await Course.create({ title, code, description })
-        res.status(201).json({ message: "Course created", data: course })
+        const id = req.params.studentId
+        const findStudent = await student.findById(id)
+        if(!findStudent){
+            return res.status(404).json({message:"Student not found"})
+        }
+        // const findCourseExists = await Course.findOne({code:req.body.code, students:id})
+        // if(findCourseExists){
+        //     return res.status(400).json({message:`Course with the code ${req.body.code} already exists for this student`})
+        // }
+        const data = { 
+            title:req.body.title,
+            code:req.body.code,
+            description:req.body.description,
+            students:id
+        } 
+        const course = await Course.create(data)
+        findStudent.courses.push(course._id)
+        await findStudent.save()
+                res.status(201).json({ message: "Course created", data: course })
     } catch (err) {
-        if (err.code === 11000) return res.status(409).json({ message: "Course code already exists" })
-        if (err.name === "ValidationError") return res.status(400).json({ message: err.message })
-        res.status(500).json({ message: err.message })
+        res.status(500).json({ message: "An error occured", error:err.message })
     }
 }
 
-const getCourse = async (req, res) => {
+exports.getCourse = async (req, res) => {
     try {
-        const course = await Course.findById(req.params.id).populate("students", "firstName lastName email phoneNumber")
+        const id = req.params.courseId
+        const course = await Course.findById(id).populate("students")
+        // const course = await Course.findById(id).populate({path: "students",populate: {path: "courses"}})
         if (!course) return res.status(404).json({ message: "Course not found" })
-        res.status(200).json({ data: course })
+        res.status(200).json({message:"Course succesfully retrieved", data: course })
     } catch (err) {
-        if (err.name === "CastError") return res.status(400).json({ message: "Invalid ID" })
-        res.status(500).json({ message: err.message })
+        res.status(500).json({message:"An error occured", error: err.message })
     }
 }
-
-module.exports = { createCourse, getCourse }

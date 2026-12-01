@@ -1,12 +1,9 @@
 
-const express = require("express")
-const router = express.Router()
-const { createStudent, registerCourse, getStudent } = require("../controllers/studentController")
-const { getStudentScores } = require("../controllers/scoreController")
+const router = require("express").Router()
 
-router.post("/", createStudent)
-router.post("/:studentId/courses/:courseId", registerCourse)
-router.get("/:id", getStudent)
-router.get("/:id/scores", getStudentScores)
+const { createStudent, getStudent} = require("../controllers/studentController")
+
+router.post("/student",createStudent)
+router.get("/student/:studentId",getStudent)
 
 module.exports = router

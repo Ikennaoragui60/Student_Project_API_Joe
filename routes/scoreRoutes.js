@@ -1,8 +1,8 @@
 
-const express = require("express")
-const router = express.Router()
-const {createScore} = require("../controllers/scoreController")
+const router = require("express").Router()
+const {createScore, getScore} = require("../controllers/scoreController")
 
-router.post("/",createScore)
+router.post("/score/:courseId",createScore)
+router.get("/score/:scoreId", getScore)
 
 module.exports = router

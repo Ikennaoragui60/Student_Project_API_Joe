@@ -1,62 +1,37 @@
 
 const Student = require("../models/student")
-const bcrypt = require("bcryptjs")
-const Course = require("../models/course")
 
-const createStudent = async (req, res) => {
+exports.createStudent = async (req, res) => {
     try {
-        const { firstName, lastName, email, phoneNumber, password } = req.body
-        if (!password || password.length < 6) {
-            return res.status(400).json({ message: "Password must be at least 6 characters" })
+        const data = { 
+            firstName:req.body.firstName, 
+            lastName:req.body.lastName, 
+            email:req.body.email, 
+            phoneNumber:req.body.phoneNumber,
+            password:req.body.password 
+        } 
+        const checkStudent = await Student.findOne({ email:req.body.email });
+        if (checkStudent) {
+            return res.status(400).json({ message: `Student with the email ${req.body.email} already exists` });
         }
-        const hashedPassword = await bcrypt.hash(password, 10)
-        const student = await Student.create({ firstName, lastName, email, phoneNumber, password: hashedPassword })
-        student.password = undefined
-        res.status(201).json({ message: "Student registered", data: student })
-    } catch (err) {
-        if (err.code === 11000) return res.status(409).json({ message: "Email already exists" })
-        if (err.name === "ValidationError") return res.status(400).json({ message: err.message })
-        res.status(500).json({ message: err.message })
-    }
-}
-
-const registerCourse = async (req, res) => {
-    try {
-        const { studentId, courseId } = req.params
-
-        const student = await Student.findById(studentId)
-        if (!student) return res.status(404).json({ message: "Student not found" })
-
-        const course = await Course.findById(courseId)
-        if (!course) return res.status(404).json({ message: "Course not found" })
-
-        if (student.courses.some((c) => c.equals(courseId))) {
-            return res.status(409).json({ message: "Student already registered for this course" })
+        const checkPhone = await Student.findOne({ phoneNumber:req.body.phoneNumber });
+        if (checkPhone) {
+            return res.status(400).json({ message: `Student with the phone number ${req.body.phoneNumber} already exists` });
         }
-
-        student.courses.push(courseId)
-        course.students.push(studentId)
-        await student.save()
-        await course.save()
-
-        await student.populate("courses", "title code description")
-        student.password = undefined
-        res.status(200).json({ message: "Course registered successfully", data: student })
+        const student = await Student.create(data);
+        res.status(201).json({ message: "Student successfully created", data: student });
     } catch (err) {
-        if (err.name === "CastError") return res.status(400).json({ message: "Invalid ID" })
-        res.status(500).json({ message: err.message })
+        res.status(500).json({ message:"An error occured", error:err.message });
     }
-}
+};
 
-const getStudent = async (req, res) => {
+exports.getStudent = async (req, res) => {
     try {
-        const student = await Student.findById(req.params.id).populate("courses", "title code description")
+        const id = req.params.studentId
+        const student = await Student.findById(id).populate("courses")
         if (!student) return res.status(404).json({ message: "Student not found" })
-        res.status(200).json({ data: student })
+        res.status(200).json({ message:"Student succesfully retrieved", data: student })
     } catch (err) {
-        if (err.name === "CastError") return res.status(400).json({ message: "Invalid ID" })
-        res.status(500).json({ message: err.message })
+        res.status(500).json({ message:"An error occured", error: err.message })
     }
 }
-
-module.exports = { createStudent, registerCourse, getStudent }
