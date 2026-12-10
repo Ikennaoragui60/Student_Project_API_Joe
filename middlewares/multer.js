@@ -20,7 +20,7 @@ const fileFilter = (req,file,cb)=>{
         cb(null, true)
     }
 }
-const limits = {fileSize: 1024 };
+const limits = {fileSize: 1024*1024 };
 
 const storage = multer.diskStorage({destination, filename});
 

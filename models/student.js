@@ -7,6 +7,8 @@ const studentSchema = new mongoose.Schema({
     email: { type: String, required: true, unique: true, lowercase: true },
     phoneNumber: { type: String, required: true, unique:true, minlength: 11 },
     password: { type: String, required: true, minlength: 6 },
+    profilePicture: { type: String, required: true },
+    profilePictureId: { type: String },
     courses: [{ type: mongoose.Schema.Types.ObjectId, ref: "Course" }],
 }, { timestamps: true })
 
