@@ -2,14 +2,14 @@ const fs = require("fs");
 const cloudinary = require("../helpers/cloudinary");
 const Student = require("../models/student");
 const { profile } = require("console");
-
+const bcrypt = require("bcryptjs");
+const { sendEmail } = require("../helpers/brevo");
 // const addFunction = ()=>2*3
 // console.log(addFunction())
 
 exports.createStudent = async (req, res) => {
     try {
 
-        console.log(req.file)
         const uploadedPicture =await cloudinary.uploader.upload(req.file.path).then((result)=>{return result}).catch((err)=>console.log("Unable to upload image to cloudinary due to" + err))
 
         console.log(uploadedPicture)
@@ -21,17 +21,34 @@ exports.createStudent = async (req, res) => {
         if (checkPhone) {
             return res.status(400).json({ message: `Student with the phone number ${req.body.phoneNumber} already exists` });
         }
+const saltRound = await bcrypt.genSalt(10);
+const encryptpassword = await bcrypt.hash(req.body.password,saltRound)
+
                 const data = { 
             firstName:req.body.firstName, 
             lastName:req.body.lastName, 
             email:req.body.email, 
             phoneNumber:req.body.phoneNumber,
-            password:req.body.password,
+            password:encryptpassword,
             profilePicture:uploadedPicture.secure_url,
             profilePictureId:uploadedPicture.public_id
         } 
         const student = await Student.create(data);
-        res.status(201).json({ message: "Student successfully created", data: student });
+
+
+// await sendEmail({
+//   email: data.email,
+//   subject: "verify your email",
+//   html: "<html><body><p>Hello,</p><p>This is my first transactional email.</p></body></html>",
+// });       
+
+sendEmail({
+
+    email:req.body.email,
+    subject:"Welcome to my world",
+   textContent:"Welcome to my class use this 0tp of 5566 to verify your account "
+})
+ res.status(201).json({ message: "Student successfully created", data: student });
         fs.unlink(req.file.path,(err)=>{if(err){console.log(err)}});
     } catch (err) {
         res.status(500).json({ message:"An error occured", error:err.message });
